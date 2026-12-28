@@ -1,0 +1,11 @@
+[
+{"date": "2020-01-10", "type": "normale", "label": "", "note": "", "file": "MENU 20.01.10.docx", "sections": [["primi", [42, 54]], ["secondi", [408, 253]]]},
+{"date": "2020-01-11", "type": "normale", "label": "", "note": "The printed header says 2020-01-10; the date in the file name was used.", "file": "MENU 20.01.11.docx", "sections": [["primi", [43, 58]], ["secondi", [413, 258]]]},
+{"date": "2020-01-13", "type": "normale", "label": "", "note": "File is named 2020-01-12; the printed date 2020-01-13 was used.", "file": "MENU 20.01.12.docx", "sections": [["primi", [58, 35]], ["secondi", [414, 167]]]},
+{"date": "2020-02-01", "type": "normale", "label": "", "note": "Imported from the file “MENU 01.02.20.docx”, whose name carries another date.", "file": "MENU 01.02.20.docx", "sections": [["primi", [43, 135]], ["secondi", [414, 156]]]},
+{"date": "2020-02-01", "type": "normale", "label": "2", "note": "", "file": "MENU 20.02.01.docx", "sections": [["primi", [12]], ["secondi", [156, 188, 253]]]},
+{"date": "2025-12-31", "type": "capodanno", "label": "", "note": "", "file": "MENU 25.12.31.docx", "sections": [["antipasti", [1]], ["primi", [2]], ["secondi", [156]], ["dessert", [[null, "Torta", "", ""]]]]},
+{"date": "2026-12-20", "type": "normale", "label": "", "note": "", "file": "MENU 26.12.20.docx", "sections": [["primi", [135, [35, "Fettuccine con porcini", "Fettuccine with mushrooms", "Fettuccine mit Pilzen"]]], ["secondi", [188, [null, "Piatto a sorpresa", "Surprise", "Überraschung"]]]]},
+{"date": "2026-12-25", "type": "normale", "label": "", "note": "", "file": "MENU 26.12.25.docx", "sections": [["primi", [2, 12]], ["secondi", [156, 188]]]},
+{"date": "2026-12-26", "type": "normale", "label": "", "note": "", "file": "MENU 26.12.26.docx", "sections": [["primi", [135, 12]], ["secondi", [188, 253]]]}
+]

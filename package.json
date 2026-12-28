@@ -1,0 +1,42 @@
+{
+  "name": "menu-builder",
+  "productName": "Menu Builder",
+  "version": "1.4.0",
+  "description": "Daily menu composer for Rifugio Monti Pallidi",
+  "author": "Rifugio Monti Pallidi",
+  "private": true,
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build --no-bundle",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "test:e2e": "node tests/e2e.mjs",
+    "build:old": "tauri build --no-bundle --config src-tauri/tauri.old.conf.json -- --target-dir target/old",
+    "test:old": "node -e \"process.env.MENU_BUILDER_OLD = '1'; import('./tests/e2e.mjs')\"",
+    "web:mac": "vite build --mode mac && node tools/old-engine.mjs",
+    "dist:mac": "tauri build --target x86_64-apple-darwin && node tools/pack.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/carlito": "^6.0.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.1",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "acorn": "^8.19.2",
+    "core-js": "^3.52.0",
+    "docx-preview": "^0.4.1",
+    "docxtemplater": "^3.72.0",
+    "lodash": "^4.18.1",
+    "pizzip": "^3.3.0",
+    "playwright-core": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

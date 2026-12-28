@@ -1,0 +1,5 @@
+/* The menus use Calibri. Where it is not installed, Carlito has the same letter widths, so lines break identically. */
+@font-face { font-family: Calibri; font-weight: 400; src: local('Calibri'), url('@fontsource/carlito/files/carlito-latin-400-normal.woff2') format('woff2') }
+@font-face { font-family: Calibri; font-weight: 400; font-style: italic; src: local('Calibri Italic'), url('@fontsource/carlito/files/carlito-latin-400-italic.woff2') format('woff2') }
+@font-face { font-family: Calibri; font-weight: 700; src: local('Calibri Bold'), url('@fontsource/carlito/files/carlito-latin-700-normal.woff2') format('woff2') }
+@font-face { font-family: Calibri; font-weight: 700; font-style: italic; src: local('Calibri Bold Italic'), url('@fontsource/carlito/files/carlito-latin-700-italic.woff2') format('woff2') }

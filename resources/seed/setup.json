@@ -1,0 +1,30 @@
+{
+  "courses": [
+    { "key": "antipasti", "name": "Antipasti" },
+    { "key": "primi", "name": "Primi" },
+    { "key": "secondi", "name": "Secondi" }
+  ],
+  "sections": {
+    "antipasti": { "label": "Antipasto", "heading": "Antipasti / Starters / Vorspeisen" },
+    "primi": { "label": "Primi", "heading": "Primi / First Meal / Vorspeisen" },
+    "secondi": { "label": "Secondi", "heading": "Secondi / Main Dishes / Hauptgerichte" },
+    "dessert": { "label": "Dessert", "heading": "" }
+  },
+  "templates": [
+    { "file": "normale.docx", "name": "Menu del giorno" },
+    { "file": "capodanno.docx", "name": "Capodanno" },
+    { "file": "universale.docx", "name": "Universale (qualsiasi struttura)" }
+  ],
+  "types": [
+    {
+      "key": "normale", "name": "Menu del giorno", "title": "CENA", "template": "normale.docx",
+      "filePattern": "MENU {yy}.{mm}.{dd}", "defaultOn": "", "headings": true,
+      "sections": [["primi", 2], ["secondi", 2]]
+    },
+    {
+      "key": "capodanno", "name": "Capodanno", "title": "CENA DI CAPODANNO", "template": "capodanno.docx",
+      "filePattern": "MENU {yy}.{mm}.{dd} - CAPODANNO", "defaultOn": "12-31", "headings": false,
+      "sections": [["antipasti", 1], ["primi", 1], ["secondi", 1]]
+    }
+  ]
+}
