@@ -1,7 +1,8 @@
 # Every push is tested on Linux, which costs next to nothing. When package.json has a version that is not released yet,
-# the Mac app is also built, tried on a Mac and released. Started by hand, it does all that without releasing a version twice.
+# the Mac app is also built, tried and released, on a single Mac: GitHub often has none free. Started by hand, it does all that
+# without releasing a version twice.
 name: pipeline
-on: { push: { branches: [main] }, workflow_dispatch: { inputs: { run: { description: "Only try the app that this earlier run has built", required: false } } } }
+on: { push: { branches: [main] }, workflow_dispatch: }
 permissions: { contents: read }
 concurrency: { group: pipeline }
 
@@ -37,31 +38,23 @@ jobs:
         uses: actions/upload-artifact@v7
         with: { name: seen, path: seen, retention-days: 7, if-no-files-found: ignore }
 
-  test-storage:
+  mac:
     needs: test
-    if: needs.test.outputs.new == 'true' && !inputs.run || github.event_name == 'workflow_dispatch' && !inputs.run
-    runs-on: macos-15
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - run: rustup toolchain install stable --profile minimal && rustup default stable
-      - run: mkdir out && npm run test:rust
-
-  build:
-    needs: test
-    if: needs.test.outputs.new == 'true' && !inputs.run || github.event_name == 'workflow_dispatch' && !inputs.run
-    runs-on: macos-15-intel
-    timeout-minutes: 25
+    if: needs.test.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
+    # GitHub gives up when no Mac is free for 15 minutes. "Re-run failed jobs" then asks for the other kind: one with an Apple chip
+    # builds the same app for Intel, and runs it through Rosetta
+    runs-on: ${{ contains(fromJSON('["2", "4", "6"]'), github.run_attempt) && 'macos-15' || 'macos-15-intel' }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       # The last Xcode that still builds for 10.13
-      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)" && xcodebuild -version && sw_vers
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)" && xcodebuild -version && sw_vers && uname -m && arch -x86_64 uname -m
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: rustup toolchain install stable --profile minimal --target x86_64-apple-darwin && rustup default stable
       - uses: actions/cache/restore@v6
         id: cache
-        with: { path: "~/.cargo/registry\nsrc-tauri/target", key: "rust-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/Cargo.toml') }}", restore-keys: rust- }
+        with: { path: "~/.cargo/registry\nsrc-tauri/target", key: "mac-${{ runner.arch }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/Cargo.toml') }}", restore-keys: "mac-${{ runner.arch }}-" }
       - run: npm ci
       - run: npm run dist:mac
         env:
@@ -71,44 +64,33 @@ jobs:
       - run: |
           APP="src-tauri/target/x86_64-apple-darwin/release/bundle/macos/Menu Builder.app"
           codesign --verify --deep --strict "$APP"
+          test "$(lipo -archs "$APP/Contents/MacOS/Menu Builder")" = x86_64
           test "$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")" = "${{ needs.test.outputs.version }}"
       - uses: actions/upload-artifact@v7
-        with: { name: app, path: dist, retention-days: 7, if-no-files-found: error }
+        with: { name: app, path: dist, retention-days: 7, if-no-files-found: error, overwrite: true }
+      - run: npm run test:rust
       - if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with: { path: "~/.cargo/registry\nsrc-tauri/target", key: "${{ steps.cache.outputs.cache-primary-key }}" }
 
-  try:
-    needs: build
-    if: always() && (needs.build.result == 'success' || inputs.run != '')
-    permissions: { contents: read, actions: read }
-    # A Mac with an Apple chip, because one with an Intel chip is often not to be had. It runs the same app through Rosetta
-    runs-on: macos-15
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with: { name: app, path: app, run-id: "${{ inputs.run || github.run_id }}", github-token: "${{ github.token }}" }
-      - run: sw_vers; uname -m; arch -x86_64 uname -m
-      # A copy without the restrictions of its signature, so that tests/old-mac.m can be loaded into it
-      - run: mkdir tried && ditto -x -k app/*.zip app && codesign -f -s - "app/Menu Builder.app"
+      # The finished app, from the file that people download. A copy without the restrictions of its signature, so that tests/old-mac.m can be loaded into it
+      - run: mkdir tried app && ditto -x -k dist/*.zip app && codesign -f -s - "app/Menu Builder.app"
       - timeout-minutes: 3
         run: python3 tools/newer.py "app/Menu Builder.app/Contents/MacOS/Menu Builder" tried/old-mac.txt > tried/newer.txt
       - run: clang -arch x86_64 -dynamiclib -fobjc-arc -framework Foundation -framework Security -o old-mac.dylib tests/old-mac.m
-      - run: bash tests/mac.sh "$PWD/app/Menu Builder.app/Contents/MacOS/Menu Builder" "$PWD/tried"
-      - uses: actions/setup-node@v7
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
+      - timeout-minutes: 8
+        run: bash tests/mac.sh "$PWD/app/Menu Builder.app/Contents/MacOS/Menu Builder" "$PWD/tried"
       - name: Let the app update itself
+        timeout-minutes: 8
         run: bash tests/mac-update.sh "$PWD/app/Menu Builder.app" "$PWD/tried"
         env: { TAURI_SIGNING_PRIVATE_KEY: "${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}", TAURI_SIGNING_PRIVATE_KEY_PASSWORD: "" }
       - if: always()
         uses: actions/upload-artifact@v7
-        with: { name: tried, path: tried, retention-days: 7 }
+        with: { name: tried, path: tried, retention-days: 7, overwrite: true, if-no-files-found: ignore }
 
   release:
-    needs: [test, test-storage, try]
-    if: needs.test.outputs.new == 'true' && !inputs.run && github.ref == 'refs/heads/main'
+    needs: [test, mac]
+    if: needs.test.outputs.new == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: { contents: write }

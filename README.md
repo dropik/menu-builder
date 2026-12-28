@@ -67,7 +67,8 @@ npm version patch   # or minor; sets the version and commits it
 git push
 ```
 
-The Windows checks in the first line do not run in the pipeline. The Mac part takes about ten minutes on machines that GitHub charges for beyond the free allowance; ordinary pushes do not use them.
+The Windows checks in the first line do not run in the pipeline. The Mac part takes about fifteen minutes; ordinary pushes do not use it. It is free while the repository is public.
+When GitHub has no Mac free for 15 minutes, the run ends with *The job was not acquired*: open it under *Actions* and choose *Re-run failed jobs*, which asks for the other kind of Mac.
 
 ### Updates
 
