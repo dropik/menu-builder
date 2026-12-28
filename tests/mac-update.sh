@@ -24,7 +24,10 @@ cd "$work" || exit 1
 import http.server, ssl
 c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain("../server.pem", "../server.key")
 s = http.server.ThreadingHTTPServer(("localhost", 8443), http.server.SimpleHTTPRequestHandler); s.socket = c.wrap_socket(s.socket, server_side=True); s.serve_forever()') 2> server.txt & server=$!
-sleep 2; export MENU_BUILDER_UPDATES=https://localhost:8443/latest.json MENU_BUILDER_UPDATES_CA=$work/ca.pem
+# Its start can take half a minute
+for _ in $(seq 60); do curl -sk --max-time 5 https://localhost:8443/latest.json > answer.txt && break; sleep 1; done
+check 'the server of the test answers' "$(cmp answer.txt www/latest.json && echo yes)" yes
+export MENU_BUILDER_UPDATES=https://localhost:8443/latest.json MENU_BUILDER_UPDATES_CA=$work/ca.pem
 check 'the new version is found' "$("$app/Contents/MacOS/Menu Builder" --check-update 2>&1)" 'newer version: 9.9.9'
 
 update() { from_right 113 54; sleep 2; screencapture -x "$out/update-$1.png"; from_middle 148 49; "${@:2}"; screencapture -x "$out/update-$1-after.png"; }
