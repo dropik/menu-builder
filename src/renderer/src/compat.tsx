@@ -50,13 +50,13 @@ export function showModal(d: HTMLDialogElement, cancel: () => void): () => void 
 
 const nativeDate = (() => { const i = document.createElement('input'); i.type = 'date'; return i.type === 'date' })()
 /** A date. With `cover` it lies unseen over its label, which then opens the calendar. */
-export function DateInput({ value, onChange, cover }: { value: string; onChange: (date: string) => void; cover?: boolean }) {
+export function DateInput({ value, onChange, cover, short, label = 'Data' }: { value: string; onChange: (date: string) => void; cover?: boolean; short?: boolean; label?: string }) {
   const [open, setOpen] = useState(false), box = useRef<HTMLDivElement>(null)
   useOutside(box, open, () => setOpen(false))
-  if (nativeDate) return <input type="date" aria-label="Data" value={value} onClick={cover ? e => e.currentTarget.showPicker() : undefined} onChange={e => onChange(e.target.value)} />
+  if (nativeDate) return <input type="date" aria-label={label} value={value} onClick={cover ? e => e.currentTarget.showPicker() : undefined} onChange={e => onChange(e.target.value)} />
   return (
     <div className={cover ? 'date cover' : 'date'} ref={box}>
-      <button type="button" className="date-button" aria-label="Data" aria-expanded={open} onClick={() => setOpen(!open)}>{formatDate(value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</button>
+      <button type="button" className="date-button" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}>{formatDate(value, { weekday: short ? 'short' : 'long', day: 'numeric', month: short ? 'short' : 'long', year: 'numeric' })}</button>
       {open && <Calendar value={value} onClose={() => setOpen(false)} onPick={d => { setOpen(false); onChange(d) }} />}
     </div>
   )

@@ -7,7 +7,7 @@ Runs offline, without Word. The app itself is in Italian. It is released for mac
 
 1. **Menu** opens on today. Use the arrows or click the date to change the day.
 2. Click a slot and choose a dish. Search works in Italian, English and German, shows when each dish was last served, and lists the most recent first (or A to Z).
-   *Nascondi i piatti serviti negli ultimi … giorni* leaves out what was served in the days before the menu's date; the app remembers the setting.
+   *Nascondi i piatti serviti da … in poi* leaves out what was served from the chosen date on, up to the menu's date; the app remembers the setting.
 3. **Stampa…** saves the menu to the history and prints it. *Word e PDF* exports a file or opens the menu in Word.
 
 On 31 December the *Capodanno* menu type is preselected. *Storico* holds all past menus; *Riutilizza* copies one to another day.

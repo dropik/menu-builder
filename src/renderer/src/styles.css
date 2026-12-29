@@ -1,6 +1,7 @@
+/* The colours of the rifugio's website, montipallidi.it. Only --line, --rose-dark and --danger are not on it; they are made to match. */
 :root {
-  --stone: #eceae6; --stone-2: #e0ddd7; --paper: #fff; --panel: #f8f7f5; --line: #d3cfc7; --ink: #26282b; --soft: #63666a;
-  --rose: #a8432f; --rose-dark: #8c3524; --rose-tint: #f6e4de; --focus: #2f6f9f;
+  --stone: #f8ebea; --stone-2: #e4d7d7; --paper: #fff; --panel: #fff8f7; --line: #dccbca; --edge: #857373; --ink: #201a1a; --soft: #524343;
+  --rose: #a43944; --rose-dark: #862c36; --rose-tint: #ffdada; --on-tint: #2c1516; --dark: #362f2f; --on-dark: #fbeeed; --danger: #ba1a1a;
   font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ink); color-scheme: light;
 }
 * { box-sizing: border-box }
@@ -9,17 +10,17 @@ body { margin: 0; background: var(--stone); overflow: hidden }
 h1, h2, h3, p { margin: 0 }
 button, input, select { margin: 0; font: inherit; color: inherit }
 button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); cursor: pointer; white-space: nowrap }
-button:hover:not(:disabled) { border-color: #a9a49a }
+button:hover:not(:disabled) { border-color: var(--edge) }
 button:disabled { opacity: .45; cursor: default }
 button.primary { background: var(--rose); border-color: var(--rose); color: #fff; font-weight: 600 }
 button.primary:hover:not(:disabled) { background: var(--rose-dark); border-color: var(--rose-dark) }
-button.danger { background: #b3261e; border-color: #b3261e; color: #fff }
-button.danger-text { color: #a1261f }
-button.link { padding: 0; border: 0; background: none; color: var(--focus); text-decoration: underline; text-underline-offset: 2px; white-space: normal }
+button.danger { background: var(--danger); border-color: var(--danger); color: #fff }
+button.danger-text { color: var(--danger) }
+button.link { padding: 0; border: 0; background: none; color: var(--rose); text-decoration: underline; text-underline-offset: 2px; white-space: normal }
 button.icon { padding: 0; width: 30px; height: 30px; border-color: transparent; background: none; font-size: 16px; line-height: 1 }
 button.icon:hover:not(:disabled) { background: var(--stone-2) }
 input, select { width: 100%; min-width: 0; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper) }
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px }
+:focus-visible { outline: 2px solid var(--rose); outline-offset: 1px }
 small, .hint { color: var(--soft); font-size: 12.5px }
 .t-en { font-style: italic } .t-de { font-weight: 600 }
 
@@ -28,7 +29,7 @@ small, .hint { color: var(--soft); font-size: 12.5px }
 nav { display: flex; gap: 4px; padding: 8px 16px 0; background: var(--stone); border-bottom: 1px solid var(--line) }
 nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 8px 14px 9px; font-size: 15px; color: var(--soft) }
 nav .newer { margin-left: auto; align-self: center; margin-bottom: 6px; padding: 5px 12px; border-radius: 999px; background: var(--rose); color: #fff; font-size: 14px }
-nav button[aria-current] { color: var(--ink); font-weight: 600; border-bottom-color: var(--rose) }
+nav button[aria-current], nav button[aria-current]:hover:not(:disabled) { color: var(--ink); font-weight: 600; border-bottom-color: var(--rose) }
 main, .fill { min-height: 0; height: 100%; overflow: hidden }
 main { overflow: auto }
 
@@ -43,14 +44,14 @@ main { overflow: auto }
 .day-name strong { font-size: 21px; line-height: 1.25; font-weight: 650 }
 .day-name input { position: absolute; inset: 0; opacity: 0; cursor: pointer }
 .day-menus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 14px; color: var(--soft); font-size: 13px }
-.chip { padding: 3px 10px; border-radius: 99px } .chip[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff }
+.chip { padding: 3px 10px; border-radius: 99px } .chip[aria-pressed=true] { background: var(--rose-tint); border-color: var(--rose); color: var(--on-tint) }
 .row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-gap: 12px }
 .row.tight { grid-auto-columns: max-content; grid-gap: 8px }
 .field { display: block; margin-bottom: 12px } .field > span { display: block; margin-bottom: 4px; font-size: 13px; color: var(--soft) } .field small { display: block; margin-top: 3px }
 .course { margin-top: 14px } .course h3 { font-size: 16px; margin-bottom: 7px }
 .slot-wrap { position: relative; margin-bottom: 9px }
 .slot { display: flex; align-items: flex-start; background: var(--paper); border: 1px solid var(--line); border-radius: 8px }
-.slot:hover { border-color: #a9a49a }
+.slot:hover { border-color: var(--edge) }
 .slot.blank { border-style: dashed; background: none; color: var(--soft) }
 .slot-main { flex: 1; min-width: 0; display: block; padding: 9px 12px; border: 0; border-radius: 8px; background: none; text-align: left; white-space: normal }
 .slot-main:disabled { opacity: 1 }
@@ -59,17 +60,19 @@ main { overflow: auto }
 .served { display: block; margin: 2px 0 0 13px; font-size: 12px }
 .compose-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px }
 
-.picker { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; scroll-margin: 12px; background: var(--paper); border: 1px solid #a9a49a; border-radius: 8px; box-shadow: 0 10px 30px #0003 }
-.slot-wrap.open .slot { border-color: var(--focus) }
+.picker { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; scroll-margin: 12px; background: var(--paper); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 10px 30px #0003 }
+.slot-wrap.open .slot { border-color: var(--rose) }
 .picker-top { display: grid; grid-template-columns: 1fr auto; grid-gap: 6px; padding: 8px; border-bottom: 1px solid var(--line) }
-.picker-filter { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 0 2px; font-size: 13px; color: var(--soft) }
-.picker-filter label { display: flex; align-items: center; gap: 6px } .picker-filter input[type=checkbox] { width: auto; margin: 0; accent-color: var(--rose) } .picker-filter input[type=number] { width: 58px; padding: 2px 6px }
+.picker-filter { position: relative; grid-column: 1 / -1; display: flex; white-space: nowrap; align-items: center; gap: 6px; padding: 0 2px; font-size: 13px; color: var(--soft) }
+.picker-filter label { display: flex; align-items: center; gap: 6px } .picker-filter input[type=checkbox] { width: auto; margin: 0; accent-color: var(--rose) } .picker-filter input[type=date] { width: auto; padding: 2px 6px } .picker-filter .date-button { padding: 2px 8px }
+/* Its calendar keeps to the right edge of the list, or it would be cut off */
+.picker-filter .date { position: static } .picker-filter .calendar { left: auto; right: 0 }
 .picker-list { max-height: 330px; overflow: auto; padding: 4px }
 .picker-group { padding: 8px 9px 3px; font-size: 12px; color: var(--soft) }
 .option { display: flex; gap: 12px; justify-content: space-between; padding: 6px 9px; border-radius: 5px; cursor: pointer }
 .option[aria-selected=true] { background: var(--stone) }
 .option b { display: block; font-weight: 500 } .option small { display: block; font-size: 12px }
-.option.taken { opacity: .5 } .option.more-hidden { color: var(--focus) } .option.new { color: var(--rose); font-weight: 600 }
+.option.taken { opacity: .5 } .option.more-hidden { color: var(--rose) } .option.new { color: var(--rose); font-weight: 600 }
 .ago { flex: none; max-width: 92px; text-align: right; font-size: 12px; color: var(--soft) } .ago.recent { color: var(--rose); font-weight: 600 }
 
 .preview-pane { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0 }
@@ -115,7 +118,7 @@ th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--soft); 
 .warn { color: #8a5a00; font-size: 13px }
 
 .dialog { width: 480px; max-width: calc(100vw - 40px); max-height: calc(100vh - 40px); padding: 0; border: 0; border-radius: 10px; color: inherit; background: var(--panel); box-shadow: 0 20px 60px #0005 }
-.dialog.wide { width: 860px } .dialog::backdrop { background: #26282b66 }
+.dialog.wide { width: 860px } .dialog::backdrop { background: #201a1a66 }
 .dialog h2 { margin: 0; padding: 18px 22px 0; font-size: 18px } .dialog-body { padding: 12px 22px 8px }
 .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 22px 18px } .push { margin-right: auto }
 .sections { margin: 6px -4px 8px; width: calc(100% + 8px) } .sections td { padding: 3px 4px } .sections th { padding: 4px } .sections td:nth-child(3) { width: 80px } .sections td:nth-child(4) { width: 120px }
@@ -123,21 +126,21 @@ th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--soft); 
 .tags { display: grid; grid-template-columns: max-content 1fr; grid-gap: 8px 18px; margin: 14px 0 } .tags dd { margin: 0 }
 pre { margin: 0; padding: 10px 14px; background: var(--stone); border-radius: 6px }
 .toasts { inset: auto 0 22px 0; margin: 0 auto; width: max-content; max-width: min(620px, 90vw); padding: 0; border: 0; background: none; overflow: visible }
-.toast { margin: 8px auto 0; width: fit-content; padding: 9px 16px; border-radius: 8px; background: var(--ink); color: #fff; overflow-wrap: anywhere } .toast.error { background: #97231b }
+.toast { margin: 8px auto 0; width: fit-content; padding: 9px 16px; border-radius: 8px; background: var(--dark); color: var(--on-dark); overflow-wrap: anywhere } .toast.error { background: #93000a; color: #fff }
 .unseen { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none }
 
 /* The app's own calendar and dialogs (compat.tsx), for web views without them */
 .date { position: relative } .date-button { width: 100%; text-align: left }
 .date.cover { position: static } .date.cover .date-button { position: absolute; top: 0; left: 0; height: 100%; opacity: 0 }
-.calendar { position: absolute; z-index: 7; top: calc(100% + 4px); left: 0; width: 268px; padding: 8px; background: var(--paper); border: 1px solid #a9a49a; border-radius: 8px; box-shadow: 0 10px 30px #0003; outline: none; cursor: default; font-size: 14px }
+.calendar { position: absolute; z-index: 7; top: calc(100% + 4px); left: 0; width: 268px; padding: 8px; background: var(--paper); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 10px 30px #0003; outline: none; cursor: default; font-size: 14px }
 .calendar-head { display: flex; align-items: center; margin-bottom: 4px } .calendar-head b { flex: 1; text-align: center; font-weight: 600 }
 .calendar-days { display: grid; grid-template-columns: repeat(7, 1fr) } .calendar-days small { padding: 3px 0; text-align: center }
 .calendar-days button { padding: 5px 0; border-color: transparent; background: none; text-align: center } .calendar-days button:hover { background: var(--stone) }
-.calendar-days .other { color: #a5a29b } .calendar-days [aria-current] { border-color: var(--rose) } .calendar-days [aria-pressed=true] { background: var(--ink); color: #fff }
+.calendar-days .other { color: #a39190 } .calendar-days [aria-current] { border-color: var(--rose) } .calendar-days [aria-pressed=true] { background: var(--rose); color: #fff }
 .dialog .calendar { position: static; margin-top: 6px }
-.veil { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #26282b66 }
+.veil { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #201a1a66 }
 /* On macOS, lists are as high as the fields next to them, and lines under words are not interrupted, just as in Word */
-.mac select { -webkit-appearance: none; padding-right: 26px; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2326282b' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 9px center }
+.mac select { -webkit-appearance: none; padding-right: 26px; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23201a1a' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 9px center }
 .mac .sheet, .mac .print-page { -webkit-text-decoration-skip: none; text-decoration-skip-ink: none }
 /* Safari before 14.1, which also has no gaps between flexible items */
 @supports not (inset: 0) {
@@ -148,7 +151,7 @@ pre { margin: 0; padding: 10px 14px; background: var(--stone); border-radius: 6p
   .bar > * + *, .dialog-foot > * + * { margin-left: 8px }
   .page-head > * + * { margin-left: 10px } .option > * + * { margin-left: 12px } .hist-main > * + * { margin-left: 14px }
   .item > * + * { margin-left: 20px } .block-head > * + * { margin-left: 24px }
-  .picker-filter input[type=checkbox] { margin-right: 6px } .picker-filter input[type=number] { margin: 0 6px }
+  .picker-filter input[type=checkbox] { margin-right: 6px } .picker-filter .date { margin: 0 6px }
   .day > .link { margin-left: auto }
   .compose-foot { margin: 12px 0 0 -8px } .compose-foot > * { margin: 8px 0 0 8px }
   .day-menus { margin: -6px 0 14px -6px } .day-menus > * { margin: 6px 0 0 6px }

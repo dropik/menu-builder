@@ -64,7 +64,8 @@ async function start(dir = newDir()) {
         const at = await w.getAttribute('.calendar [aria-pressed=true]', 'data-date'), n = (+d.slice(0, 4) - +at.slice(0, 4)) * 12 + +d.slice(5, 7) - +at.slice(5, 7)
         for (let i = 0; i < Math.trunc(Math.abs(n) / 12); i++) await w.click(`[aria-label="Anno ${n > 0 ? 'successivo' : 'precedente'}"]`)
         for (let i = 0; i < Math.abs(n) % 12; i++) await w.click(`[aria-label="Mese ${n > 0 ? 'successivo' : 'precedente'}"]`)
-        await w.screenshot({ path: join(shots, box === 'dialog' ? 'calendar-dialog.png' : 'calendar.png') })
+        await w.screenshot({ path: join(shots, { dialog: 'calendar-dialog.png', '.picker-filter': 'calendar-filter.png' }[box] ?? 'calendar.png') })
+        assert(await w.evaluate(() => { const c = document.querySelector('.calendar'), a = c.getBoundingClientRect(), b = (c.closest('.dialog') ?? c.closest('.compose-pane')).getBoundingClientRect(); return a.left >= b.left && a.right <= b.right }), 'the calendar is cut off')
         await w.click(`[data-date="${d}"]`)
       },
       day: async d => { await t.date('.day-name', d) },
@@ -190,13 +191,22 @@ const scenarios = {
     assert.deepEqual(dates, [...dates].sort().reverse()); assert(dates[0] > dates.at(-1))
     await w.selectOption('.picker select', 'az'); assert.deepEqual(await names(), byName)
     await w.selectOption('.picker select', 'recent'); assert.deepEqual(await names(), order)
+    const from = () => old ? w.textContent('.picker-filter .date-button') : w.inputValue('.picker-filter input[type=date]')
+    const shownAs = d => old ? new Intl.DateTimeFormat('it-IT', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d)) : d
+    assert.equal(await from(), shownAs(since(7)))
     const week = servedIn(7), three = servedIn(3); assert(week.length > three.length && three.length > 0 && week.length < active.length, `${week.length} ${three.length}`)
     await w.check('.picker-filter input[type=checkbox]'); assert.deepEqual(await shown(), without(week)); await w.waitForSelector(`.more-hidden:has-text("${week.length} piatti nascosti")`)
     await w.screenshot({ path: join(shots, 'filter.png') })
-    await w.fill('.picker-filter input[type=number]', '3'); assert.deepEqual(await shown(), without(three))
+    await t.date('.picker-filter', since(3)); assert.equal(await from(), shownAs(since(3))); assert.deepEqual(await shown(), without(three))
     await w.keyboard.press('Escape'); await w.click('.picker input[type=text], .picker input:not([type])').catch(() => {}); await w.keyboard.press('Escape')
     await t.tab('Piatti'); await t.tab('Menu'); await open()   // remembered
-    assert(await w.isChecked('.picker-filter input[type=checkbox]')); assert.equal(await w.inputValue('.picker-filter input[type=number]'), '3'); assert.deepEqual(await shown(), without(three))
+    assert(await w.isChecked('.picker-filter input[type=checkbox]')); assert.equal(await from(), shownAs(since(3))); assert.deepEqual(await shown(), without(three))
+    // The date stays when the menu's day changes
+    await w.keyboard.press('Escape'); await t.day('2026-12-26'); await t.sheet('26 DICEMBRE 2026'); await open(); assert.equal(await from(), shownAs(since(3)))
+    await w.click('.picker [role=combobox]'); await w.keyboard.press('Escape'); await t.day(day); await t.sheet('27 DICEMBRE 2026')
+    // The number of days that earlier versions remembered becomes the day it meant
+    await w.evaluate(() => { delete localStorage.pickerHideFrom; localStorage.pickerDays = '3' }); await open()
+    assert.equal(await from(), shownAs(since(3))); assert.deepEqual(await shown(), without(three)); assert.equal(await w.evaluate(() => localStorage.pickerHideFrom), since(3))
     // The search leaves it out too, says so, and Enter brings it back instead of adding it a second time
     await w.fill('.picker [role=combobox]', three[0]); assert(!(await shown()).includes(three[0])); await w.waitForSelector('.more-hidden')
     while (!(await w.getAttribute('.more-hidden', 'aria-selected') === 'true')) await w.press('.picker [role=combobox]', 'ArrowDown')

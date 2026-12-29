@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { daysBetween, formatDate } from '../../shared/dates'
+import { addDays, daysBetween, formatDate, isIsoDate } from '../../shared/dates'
 import type { Dish } from '../../shared/types'
-import { intoView, useOutside } from './compat'
+import { DateInput, intoView, useOutside } from './compat'
 import { matches } from './ui'
 
 export function servedAgo(last: string | undefined | null, date: string) {
@@ -11,18 +11,27 @@ export function servedAgo(last: string | undefined | null, date: string) {
 }
 
 interface Props { dishes: Dish[]; date: string; served: Record<number, string>; taken: Set<number>; onPick: (d: Dish) => void; onNew: (name: string) => void; onClose: () => void }
+const hideFrom = (from: string) => { localStorage.pickerHideRecent = '1'; localStorage.pickerHideFrom = from }
+/** The remembered first day of the filter. Up to version 1.4.2 it was a number of days before the menu, which becomes the day it meant. */
+function firstHidden(date: string): string {
+  if (isIsoDate(localStorage.pickerHideFrom)) return localStorage.pickerHideFrom
+  const from = addDays(date, -(+localStorage.pickerDays || 7))
+  if (localStorage.pickerHideRecent === '1') hideFrom(from)
+  return from
+}
+
 export function DishPicker({ dishes, date, served, taken, onPick, onNew, onClose }: Props) {
   const [q, setQ] = useState(''), [at, setAt] = useState(0), box = useRef<HTMLDivElement>(null)
   const [byName, setByName] = useState(localStorage.pickerSort === 'az')
-  const [recent, setRecent] = useState(localStorage.pickerHideRecent === '1'), [days, setDays] = useState(() => +(localStorage.pickerDays || 7)), [reveal, setReveal] = useState(false)
+  const [recent, setRecent] = useState(localStorage.pickerHideRecent === '1'), [from, setFrom] = useState(() => firstHidden(date)), [reveal, setReveal] = useState(false)
   const { list, hidden } = useMemo(() => {
     const all = dishes.filter(d => (q.trim() || !d.archived) && matches(q, d.it, d.en, d.de))
-    const isRecent = (d: Dish) => recent && !!served[d.id] && daysBetween(served[d.id], date) <= days
+    const isRecent = (d: Dish) => recent && !!served[d.id] && served[d.id] >= from
     const hit = reveal ? all : all.filter(d => !isRecent(d)), key = (d: Dish) => served[d.id] ?? ''
     // Last served first; dishes never served come last. The list arrives sorted by name, which also settles ties
     if (!byName) hit.sort((a, b) => key(a) > key(b) ? -1 : key(a) < key(b) ? 1 : 0)
     return { list: [...hit.filter(d => !d.archived), ...hit.filter(d => d.archived).slice(0, 30)], hidden: all.length - hit.length }
-  }, [q, dishes, byName, served, recent, days, reveal, date])
+  }, [q, dishes, byName, served, recent, from, reveal])
   useOutside(box, true, onClose)
   useEffect(() => { intoView(box.current?.querySelector('[aria-selected=true]')) }, [at, list])
   useEffect(() => { intoView(box.current, 12) }, [])
@@ -45,11 +54,8 @@ export function DishPicker({ dishes, date, served, taken, onPick, onNew, onClose
           <option value="recent">Prima i più recenti</option><option value="az">Dalla A alla Z</option>
         </select>
         <div className="picker-filter">
-          <label><input type="checkbox" checked={recent} onChange={e => { localStorage.pickerHideRecent = e.target.checked ? '1' : ''; setRecent(e.target.checked); setReveal(false); setAt(0) }} /> Nascondi i piatti serviti negli ultimi</label>
-          <input type="number" aria-label="Giorni" min={1} max={999} value={days || ''} onChange={e => {
-            const n = Math.max(0, Math.min(999, Math.round(+e.target.value))); setDays(n); setReveal(false); setAt(0)
-            if (n) { localStorage.pickerDays = n; localStorage.pickerHideRecent = '1'; setRecent(true) }
-          }} /> giorni
+          <label><input type="checkbox" checked={recent} onChange={e => { if (e.target.checked) hideFrom(from); else localStorage.pickerHideRecent = ''; setRecent(e.target.checked); setReveal(false); setAt(0) }} /> Nascondi i piatti serviti da</label>
+          <DateInput short label="Nascondi i piatti serviti da" value={from} onChange={d => { if (d) { hideFrom(d); setFrom(d); setRecent(true); setReveal(false); setAt(0) } }} /> in poi
         </div>
       </div>
       <div id="picker-list" role="listbox" className="picker-list">
@@ -61,7 +67,7 @@ export function DishPicker({ dishes, date, served, taken, onPick, onNew, onClose
           </div>
         </div>)}
         {hidden > 0 && <div id={`pick-${more}`} role="option" aria-selected={at === more} className="option more-hidden" onMouseMove={() => at !== more && setAt(more)} onClick={() => choose(more)}>
-          {hidden === 1 ? '1 piatto nascosto perché servito di recente. Mostralo' : `${hidden} piatti nascosti perché serviti di recente. Mostrali`}
+          {hidden === 1 ? '1 piatto nascosto dal filtro. Mostralo' : `${hidden} piatti nascosti dal filtro. Mostrali`}
         </div>}
         <div id={`pick-${add}`} role="option" aria-selected={at === add} className="option new" onMouseMove={() => at !== add && setAt(add)} onClick={() => onNew(q.trim())}>
           {q.trim() ? <>Aggiungi “{q.trim()}” come nuovo piatto…</> : 'Aggiungi un nuovo piatto…'}
