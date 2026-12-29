@@ -1,7 +1,7 @@
 {
   "name": "menu-builder",
   "productName": "Menu Builder",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Daily menu composer for Rifugio Monti Pallidi",
   "author": "Rifugio Monti Pallidi",
   "private": true,
