@@ -74,7 +74,8 @@ When GitHub has no Mac free for 15 minutes, the run ends with *The job was not a
 
 The Mac app looks for a newer release shortly after it starts and every six hours, and offers it at the top right; *Impostazioni > Versione* looks at once.
 On *Aggiorna*, `src-tauri/src/update.rs` downloads the package, saves the data (`before-update-….menubackup` in the data folder), puts the installed app as
-`Menu Builder … (versione precedente).zip` next to it, installs the new one and restarts. If a new version does not start, unzip that file and use the app in it;
+`Menu Builder … (versione precedente).zip` into the data folder as well, installs the new one and restarts. If a new version does not start, open that folder
+(Finder: *Vai > Vai alla cartella…*, `~/Library/Application Support/Menu Builder`), unzip that file and use the app in it;
 should it say that the data are from a newer version, restore the copy of the data. The app has to be in the *Applicazioni* folder.
 
 An update is only accepted when it is signed with the key whose public half is in `tauri.macos.conf.json`. The private half is the secret

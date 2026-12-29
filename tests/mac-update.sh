@@ -33,17 +33,18 @@ check 'the new version is found' "$("$app/Contents/MacOS/Menu Builder" --check-u
 update() { from_right 113 54; sleep 2; screencapture -x "$out/update-$1.png"; from_middle 148 49; "${@:2}"; screencapture -x "$out/update-$1-after.png"; }
 # Until the old one has ended and the new one runs
 restarted() { for _ in $(seq 60); do sleep 1; kill -0 $pid 2> /dev/null || ! pgrep -f "$app/Contents/MacOS/Menu Builder" > /dev/null || break; done; sleep 10; }
-rm -f "$data"/before-update*
+rm -f "$data"/before-update* "$data"/*precedente*; echo old > "installed/Menu Builder 1.4.0 (versione precedente).zip"   # as 1.4.0 left it
 "$app/Contents/MacOS/Menu Builder" 2> "$out/update.txt" & pid=$!
 window $pid; sleep 14
+check 'an old version left next to the app moves' "$(ls installed; cat "$data/Menu Builder 1.4.0 (versione precedente).zip")" "$(printf 'Menu Builder.app\nold')"
 cp changed.tar.gz www/app.tar.gz; update changed sleep 4
 check 'a changed package was fetched' "$(grep -c 'GET /app.tar.gz' server.txt)" 1; check 'and refused' "$(version)" "$before"; kill -0 $pid 2> /dev/null; check 'and the app goes on' $? 0; check 'with nothing to copy' "$(copies)" 0
 cp good.tar.gz www/app.tar.gz; update good restarted
 check 'the update is installed' "$(version)" 9.9.9; codesign --verify --deep --strict "$app"; check 'its signature' $? 0
 kill -0 $pid 2> /dev/null; check 'the old one has ended' $? 1
 check 'the new one runs' "$(pgrep -f "$app/Contents/MacOS/Menu Builder" | wc -l | tr -d ' ')" 1
-check 'the previous version is kept' "$(ls installed | grep -c "^Menu Builder $before (versione precedente).zip$")" 1
-ditto -x -k "installed/Menu Builder $before (versione precedente).zip" old; codesign --verify --deep --strict 'old/Menu Builder.app'; check 'and can be used' $? 0
+check 'the previous version is kept' "$(ls installed; ls "$data" | grep precedente)" "$(printf 'Menu Builder.app\nMenu Builder %s (versione precedente).zip' "$before")"
+ditto -x -k "$data/Menu Builder $before (versione precedente).zip" old; codesign --verify --deep --strict 'old/Menu Builder.app'; check 'and can be used' $? 0
 check 'the data was copied before' "$(copies)" 1
 pkill -f "$app/Contents/MacOS/Menu Builder"; kill $server; cat "$out/update.txt" server.txt
 exit $failed

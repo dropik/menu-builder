@@ -256,6 +256,8 @@ fn main() {
                     });
                 }
                 Ok(store) => {
+                    #[cfg(target_os = "macos")]
+                    update::tidy(&dir);
                     app.manage(App { store: Mutex::new(store), dir, editing: Mutex::default() });
                     open_window(&handle, own_dir.as_deref())?;
                     std::thread::spawn(move || watch_templates(handle));
