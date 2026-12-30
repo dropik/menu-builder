@@ -56,7 +56,8 @@ STEPS = [   # name, what to do, what to check after a moment
     ('heading of the dishes stays', '', "Math.abs(q('.page-head').getBoundingClientRect().top - q('main').getBoundingClientRect().top) < 2 ? 'stays' : 'moves away'"),
     ('settings', "press(byText('nav button', 'Impostazioni'))", "scrolls('main', %s)" % LAST),
     ('offer of a new version', '', "(function (r) { return r.right <= innerWidth && r.bottom <= q('main').getBoundingClientRect().top ? 'fits' : 'ends at ' + r.right + ', ' + r.bottom })(q('.newer').getBoundingClientRect())"),
-    ('large dialog', "q('main').scrollTop = 0; press(byText('button', 'Nuovo tipo di menu'))", "scrolls('.dialog', '.dialog-foot')"),
+    ('small dialog is sharp and in the middle', "press(byText('button', 'Inserisci chiave'))", "(function (d) { var r = d.getBoundingClientRect(), t = getComputedStyle(d).transform; return t === 'none' && r.height < 300 && Math.abs(r.left + r.right - innerWidth) <= 1 && Math.abs(r.top + r.bottom - innerHeight) <= 1 ? 'fits' : [t, r.left, r.top, r.width, r.height].join(' ') })(q('.dialog'))"),
+    ('large dialog', "press(byText('.dialog button', 'Annulla')); q('main').scrollTop = 0; press(byText('button', 'Nuovo tipo di menu'))", "scrolls('.dialog', '.dialog-foot')"),
 ]
 GOOD = ('scrolled', 'fits', 'stays')
 jobs = [(size, step) for size in SIZES for step in [('', '', '')] + STEPS]

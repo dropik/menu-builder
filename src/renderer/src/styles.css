@@ -145,7 +145,8 @@ pre { margin: 0; padding: 10px 14px; background: var(--stone); border-radius: 6p
 .mac .sheet, .mac .print-page { -webkit-text-decoration-skip: none; text-decoration-skip-ink: none }
 /* Safari before 14.1, which also has no gaps between flexible items */
 @supports not (inset: 0) {
-  .dialog { display: block; position: fixed; top: 50%; left: 50%; overflow: auto; transform: translate(-50%, -50%) }
+  /* Not centred by moving it half its size up: where that is half a pixel, all its text is blurred */
+  .dialog { display: block; position: fixed; top: 0; right: 0; bottom: 0; left: 0; margin: auto; height: fit-content; overflow: auto }
   .toasts { position: fixed; z-index: 200 } .toast, .item small { word-break: break-word }
   input[type=search] { -webkit-appearance: textfield }
   nav > * + *, .day > * + * { margin-left: 4px }
