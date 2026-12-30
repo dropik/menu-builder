@@ -1983,6 +1983,8 @@ dependencies = [
  "objc2-web-kit",
  "reqwest",
  "rusqlite",
+ "rustls",
+ "security-framework",
  "serde",
  "serde_json",
  "tauri",

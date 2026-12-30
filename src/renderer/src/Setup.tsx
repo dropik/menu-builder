@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { formatDate, fileName, isIsoDate, todayIso } from '../../shared/dates'
-import type { Bootstrap, MenuType, Section, TemplateCheck } from '../../shared/types'
+import type { Bootstrap, DeeplUsage, MenuType, Section, TemplateCheck } from '../../shared/types'
 import { api } from './api'
 import { Dialog, Field, plain, useUi } from './ui'
 
@@ -47,7 +47,9 @@ export function Setup({ data, version, refresh, onRestored, onLookForUpdate }: P
           <div className="actions"><button onClick={() => setRename({ title: 'Rinomina portata', name: c.name, save: n => api.saveCourse({ id: c.id, name: n }) })}>Rinomina</button><button className="danger-text" disabled={!!c.dishCount} onClick={() => act(() => api.deleteCourse(c.id), 'Portata eliminata')}>Elimina</button></div></div>)}
       </Block>
 
-      <Block title="Backup" text="Un unico file con tutto: piatti, storico dei menu, tipi di menu, modelli Word e portate. Serve come copia di sicurezza o per passare a un altro computer, Windows o Mac.">
+      <Translation />
+
+      <Block title="Backup" text="Un unico file con tutto: piatti, storico dei menu, tipi di menu, modelli Word e portate. Solo la chiave di DeepL resta fuori. Serve come copia di sicurezza o per passare a un altro computer, Windows o Mac.">
         <div className="item"><div><small>Cartella dei dati: {folder}</small></div><div className="actions">
           <button onClick={() => attempt(async () => { const p = await api.backup(); if (p) toast(`Backup salvato in ${p}`) })}>Salva backup…</button>
           <button onClick={async () => { if (await ask({ title: 'Ripristinare un backup?', body: 'Il backup sostituisce tutti i dati attuali, storico compreso. Una copia di sicurezza dei dati attuali resta nella cartella dei dati.', options: [{ value: 'y', label: 'Scegli backup…', kind: 'danger' }] })) attempt(async () => { const p = await api.restore(); if (p) { await onRestored(); toast(`Backup ripristinato. I dati precedenti sono stati conservati in ${p}`) } }) }}>Ripristina…</button></div></div>
@@ -66,6 +68,26 @@ export function Setup({ data, version, refresh, onRestored, onLookForUpdate }: P
 }
 const Block = ({ title, text, action, children }: { title: string; text: ReactNode; action?: ReactNode; children: ReactNode }) =>
   <section className="block"><div className="block-head"><div><h2>{title}</h2><p>{text}</p></div>{action}</div>{children}</section>
+
+function Translation() {
+  const { attempt, toast } = useUi()
+  const [has, setHas] = useState<boolean | null>(null), [usage, setUsage] = useState<DeeplUsage | null>(null), [draft, setDraft] = useState<string | null>(null), [busy, setBusy] = useState(false)
+  useEffect(() => { api.hasDeeplKey().then(setHas) }, [])
+  const check = async () => { setBusy(true); await attempt(async () => setUsage(await api.deeplUsage())); setBusy(false) }
+  const save = async () => { setBusy(true); await attempt(async () => { setUsage(await api.setDeeplKey(draft!)); setHas(true); setDraft(null); toast('Chiave salvata') }); setBusy(false) }
+  const n = (x: number) => x.toLocaleString('it-IT')
+  return (
+    <Block title="Traduzione" text="Nella finestra di un piatto, “Traduci con DeepL” propone l’inglese e il tedesco partendo dall’italiano. Servono internet e una chiave API di DeepL, anche gratuita. A DeepL vengono inviati solo il nome del piatto e la portata.">
+      <div className="item"><div><b>DeepL</b><small>{has === null ? '' : !has ? 'Nessuna chiave' : usage ? `Chiave salvata · ${n(usage.used)} caratteri usati${usage.limit ? ` su ${n(usage.limit)}` : ''}` : 'Chiave salvata'}</small></div><div className="actions">
+        {has && !usage && <button disabled={busy} onClick={check}>{busy ? 'Verifica in corso…' : 'Verifica'}</button>}
+        <button onClick={() => setDraft('')}>{has ? 'Cambia chiave…' : 'Inserisci chiave…'}</button>
+        {has && <button className="danger-text" onClick={() => attempt(async () => { await api.forgetDeeplKey(); setHas(false); setUsage(null); toast('Chiave tolta da questo computer') })}>Togli</button>}</div></div>
+      {draft !== null && <Dialog title="Chiave di DeepL" onClose={() => setDraft(null)} footer={<><button onClick={() => setDraft(null)}>Annulla</button><button className="primary" disabled={busy || !draft.trim()} onClick={save}>{busy ? 'Verifica in corso…' : 'Salva'}</button></>}>
+        <form onSubmit={e => { e.preventDefault(); if (!busy && draft.trim()) save() }}>
+          <Field label="Chiave API" hint="Si trova nel tuo account su deepl.com, fra le chiavi API. Resta su questo computer."><input type="password" autoComplete="off" autoFocus value={draft} onChange={e => setDraft(e.target.value)} /></Field></form></Dialog>}
+    </Block>
+  )
+}
 
 function TypeDialog({ draft, data, onClose, onSaved }: { draft: Draft; data: Bootstrap; onClose: () => void; onSaved: () => void }) {
   const { attempt } = useUi()

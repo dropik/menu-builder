@@ -48,6 +48,7 @@ main { overflow: auto }
 .row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-gap: 12px }
 .row.tight { grid-auto-columns: max-content; grid-gap: 8px }
 .field { display: block; margin-bottom: 12px } .field > span { display: block; margin-bottom: 4px; font-size: 13px; color: var(--soft) } .field small { display: block; margin-top: 3px }
+.translate { display: flex; align-items: center; margin: -4px 0 12px } .translate small { margin-left: 10px }
 .course { margin-top: 14px } .course h3 { font-size: 16px; margin-bottom: 7px }
 .slot-wrap { position: relative; margin-bottom: 9px }
 .slot { display: flex; align-items: flex-start; background: var(--paper); border: 1px solid var(--line); border-radius: 8px }

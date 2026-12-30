@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer as createWebServer } from 'node:http'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -20,9 +21,24 @@ const freePort = () => new Promise(done => { const s = createServer().listen(0, 
 const newDir = () => mkdtempSync(join(tmpdir(), 'menu-e2e-'))
 const until = async (what, test, ms = 8000) => { for (const end = Date.now() + ms; ;) { const r = await test(); if (r) return r; if (Date.now() > end) throw new Error(`Timed out: ${what}`); await new Promise(r => setTimeout(r, 50)) } }
 
+// Stands in for DeepL: a free address and one for paying customers, as in reality. Knows one key, which only the free one accepts although it does not look like a free key
+const deepl = { asked: [], broken: 0, wait: 0 }
+const deeplServer = createWebServer((q, r) => {
+  let body = ''; q.on('data', d => body += d).on('end', () => setTimeout(() => {
+    const answer = (status, x = {}) => { r.writeHead(status, { 'content-type': 'application/json' }); r.end(JSON.stringify(x)) }
+    if (q.headers.authorization !== 'DeepL-Auth-Key good-key' || !q.url.startsWith('/free/')) return answer(403)
+    if (deepl.broken) return answer(deepl.broken)
+    if (q.url === '/free/v2/usage') return answer(200, { character_count: 12345, character_limit: 1000000 })
+    const { text, target_lang, source_lang, context } = JSON.parse(body); deepl.asked.push({ text, target_lang, source_lang, context })
+    answer(200, { translations: text.map(t => ({ detected_source_language: 'IT', text: `${t} (${target_lang})` })) })
+  }, deepl.wait))
+})
+await new Promise(done => deeplServer.listen(0, '127.0.0.1', done))
+const DEEPL = ['free', 'paid'].map(x => `http://127.0.0.1:${deeplServer.address().port}/${x}`).join(' ')
+
 async function start(dir = newDir()) {
   const port = await freePort()
-  const app = spawn(exe, [], { env: { ...process.env, MENU_BUILDER_DATA: dir, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` }, stdio: 'ignore' })
+  const app = spawn(exe, [], { env: { ...process.env, MENU_BUILDER_DATA: dir, MENU_BUILDER_DEEPL: DEEPL, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` }, stdio: 'ignore' })
   const t = { app, dir, errors: [], opened: [], printed: [], next: '', newer: null, installed: 0 }
   try {
     const browser = await until('the app to start', () => chromium.connectOverCDP(`http://127.0.0.1:${port}`).catch(() => null), 30000)
@@ -123,6 +139,29 @@ const scenarios = {
     await w.click('[aria-label="Modifica Zuppa di funghi"]'); await w.fill('dialog input >> nth=1', 'Creamy mushroom soup'); await w.click('dialog button.primary'); await t.sheet('Creamy mushroom soup')
     assert.deepEqual(await served(), before)
     await t.tab('Piatti'); await w.fill('input[type=search]', 'minestra nuova'); await w.waitForSelector('td:has-text("Minestra nuova")')
+  },
+  async 'dishes are translated by DeepL'(t) {
+    const { w, dir } = t, translate = 'dialog >> text=Traduci con DeepL', field = n => w.inputValue(`dialog input >> nth=${n}`), shot = n => w.screenshot({ path: join(shots, n) })
+    const add = async name => { await t.tab('Piatti'); await w.click('text=Nuovo piatto'); assert(await w.isDisabled(translate)); await w.fill('dialog input >> nth=0', name) }
+    // Without a key: says where it goes, and what was typed stays
+    await add('Canederli in brodo'); await w.click(translate); await t.toast('serve una chiave DeepL'); assert.equal(await field(0), 'Canederli in brodo'); await shot('traduci.png'); await w.click('dialog >> text=Annulla')
+    await t.tab('Impostazioni'); await w.waitForSelector('text=Nessuna chiave'); await w.click('text=Inserisci chiave…')
+    await w.fill('dialog input', 'wrong-key'); await w.click('dialog >> text="Salva"'); await t.toast('non accetta questa chiave'); assert.equal(await t.call('has_deepl_key'), false)
+    await w.fill('dialog input', ' good-key '); await shot('chiave.png'); await w.press('dialog input', 'Enter'); await w.waitForSelector('text=Chiave salvata · 12.345 caratteri usati su 1.000.000'); await w.locator('.item:has-text("DeepL")').first().scrollIntoViewIfNeeded(); await shot('traduzione.png')
+    await add('Canederli in brodo'); await w.selectOption('dialog select', { label: 'Primi' }); deepl.wait = 400; await w.click(translate); await w.waitForSelector('dialog >> text=Traduzione in corso…'); assert(await w.isDisabled('dialog button.primary'))
+    await w.waitForFunction(() => document.querySelectorAll('dialog input')[2].value); deepl.wait = 0
+    assert.deepEqual([await field(1), await field(2)], ['Canederli in brodo (EN-GB)', 'Canederli in brodo (DE)']); await shot('tradotto.png')
+    assert.deepEqual(deepl.asked.map(a => [a.text, a.target_lang, a.source_lang]), [[['Canederli in brodo'], 'EN-GB', 'IT'], [['Canederli in brodo'], 'DE', 'IT']]); assert(deepl.asked[0].context.includes('Primi'))
+    // What somebody corrected stays; what is still DeepL's follows the Italian
+    await w.fill('dialog input >> nth=2', 'Knödelsuppe'); await w.fill('dialog input >> nth=0', 'Canederli'); await w.click(translate); await w.waitForFunction(() => document.querySelectorAll('dialog input')[1].value === 'Canederli (EN-GB)'); assert.equal(await field(2), 'Knödelsuppe'); assert.equal(deepl.asked.length, 3)
+    await w.press('dialog input >> nth=1', 'Enter'); await t.toast('Piatto salvato')
+    const saved = (await t.call('bootstrap')).dishes.find(d => d.it === 'Canederli'); assert.deepEqual([saved.en, saved.de], ['Canederli (EN-GB)', 'Knödelsuppe'])
+    // Nothing to do when both are there by hand; no more characters
+    await w.fill('input[type=search]', 'canederli'); await w.click('tr:has(td:text-is("Canederli")) >> text=Modifica'); assert(await w.isDisabled(translate)); await w.fill('dialog input >> nth=1', '')
+    deepl.broken = 456; await w.click(translate); await t.toast('sono finiti'); assert.equal(await field(1), ''); deepl.broken = 0; await w.click('dialog >> text=Annulla')
+    // The key stays out of backups and can be taken away
+    t.next = join(dir, 'y.menubackup'); await t.tab('Impostazioni'); await w.click('text=Verifica'); await w.waitForSelector('text=12.345 caratteri usati'); await w.click('text=Salva backup…'); await t.toast('Backup salvato'); assert(!readFileSync(t.next).includes('good-key'))
+    await w.click('.item:has(b:text-is("DeepL")) >> text=Togli'); await w.waitForSelector('text=Nessuna chiave'); assert.equal(await t.call('has_deepl_key'), false)
   },
   async 'unsaved changes are protected; copies and labels'(t) {
     const { w } = t

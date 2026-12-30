@@ -9,16 +9,16 @@ use reqwest::Certificate;
 
 use crate::App;
 use crate::store::{Problem, Res, fail};
+use crate::translate::certificates;
 
 async fn find(handle: &AppHandle) -> Result<Option<Update>, Error> {
-    let mut certificates: Vec<Certificate> = webpki_root_certs::TLS_SERVER_ROOT_CERTS.iter().filter_map(|c| Certificate::from_der(c).ok()).collect();
+    let mut certificates = certificates();
     let mut updater = handle.updater_builder().timeout(Duration::from_secs(30));
     // The tests offer an update of their own. It still has to be signed with the key of the releases
     if let (Ok(url), Ok(file)) = (std::env::var("MENU_BUILDER_UPDATES"), std::env::var("MENU_BUILDER_UPDATES_CA")) {
         updater = updater.endpoints(vec![url.parse()?])?;
         certificates.extend(Certificate::from_pem(&std::fs::read(file)?).ok());
     }
-    // With certificates of its own, the updater does not ask macOS about them: it would do so in a way that 10.13 lacks
     updater.configure_client(move |c| c.tls_certs_only(certificates.clone()).connect_timeout(Duration::from_secs(20))).build()?.check().await
 }
 

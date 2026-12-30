@@ -51,4 +51,6 @@ export interface Menu {
 export interface MenuSummary extends Menu { id: number; typeName: string }
 
 export interface Bootstrap { courses: Course[]; dishes: Dish[]; types: MenuType[]; templates: TemplateInfo[]; menuCount: number }
+/** Characters translated so far; no limit on some paid plans. */
+export interface DeeplUsage { used: number; limit: number | null }
 export interface PrinterInfo { name: string; displayName: string }

@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { open, save } from '@tauri-apps/plugin-dialog'
 import { fileName, todayIso } from '../../shared/dates'
-import type { Bootstrap, Dish, Menu, MenuSummary, MenuType, PrinterInfo, TemplateCheck } from '../../shared/types'
+import type { Bootstrap, DeeplUsage, Dish, Menu, MenuSummary, MenuType, PrinterInfo, TemplateCheck } from '../../shared/types'
 import { checkTemplate, renderMenu } from './docgen'
 import { MAC, onPage } from './print'
 
@@ -78,6 +78,14 @@ export const api = {
   saveDish: (dish: { id: number | null; courseId: number; it: string; en: string; de: string }) => call<Dish>('save_dish', { dish }),
   archiveDish: (id: number, archived: boolean) => call('archive_dish', { id, archived }),
   deleteDish: (id: number) => call('delete_dish', { id }),
+  /** The name of a dish by DeepL, from Italian into each of the languages. */
+  translate: (text: string, course: string, to: ('en' | 'de')[]) => call<string[]>('translate', { text, course, to }),
+  hasDeeplKey: () => call<boolean>('has_deepl_key'),
+  /** Fails when DeepL does not accept the key. */
+  setDeeplKey: (key: string) => call<DeeplUsage>('set_deepl_key', { key }),
+  forgetDeeplKey: () => call('forget_deepl_key'),
+  /** On a Mac, this and `translate` may make macOS ask for the password. */
+  deeplUsage: () => call<DeeplUsage>('deepl_usage'),
   saveCourse: (c: { id: number | null; name: string }) => call('save_course', c),
   deleteCourse: (id: number) => call('delete_course', { id }),
   saveType: (menuType: Omit<MenuType, 'id'> & { id: number | null }) => call<MenuType>('save_type', { menuType }),

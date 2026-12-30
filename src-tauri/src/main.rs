@@ -6,6 +6,7 @@ mod mac;
 mod model;
 mod print;
 mod store;
+mod translate;
 #[cfg(target_os = "macos")]
 mod update;
 
@@ -80,6 +81,12 @@ mod commands {
     #[command(async)] pub fn data_folder(app: S) -> String { app.dir.display().to_string() }
     #[command(async)] pub fn backup(app: S, path: PathBuf) -> Res<()> { app.store().backup_to(&path) }
     #[command(async)] pub fn restore(app: S, path: PathBuf) -> Res<PathBuf> { app.editing().clear(); app.store().restore_from(&path) }
+
+    #[command(async)] pub fn has_deepl_key(app: S) -> bool { translate::has_key(&app.dir) }
+    #[command] pub async fn set_deepl_key(app: S<'_>, key: String) -> Res<translate::Usage> { translate::set_key(&app.dir, &key).await }
+    #[command(async)] pub fn forget_deepl_key(app: S) -> Res<()> { translate::forget_key(&app.dir) }
+    #[command] pub async fn deepl_usage(app: S<'_>) -> Res<translate::Usage> { translate::usage(&app.dir).await }
+    #[command] pub async fn translate(app: S<'_>, text: String, course: String, to: Vec<String>) -> Res<Vec<String>> { crate::translate::translate(&app.dir, &text, &course, &to).await }
 
     // Files chosen by the user in a system dialog
     #[command(async)] pub fn read_file(path: PathBuf) -> Res<Response> { Ok(Response::new(fs::read(path)?)) }
@@ -239,6 +246,7 @@ fn main() {
             commands::menu_type, commands::save_type, commands::delete_type,
             commands::template_data, commands::add_template, commands::replace_template, commands::rename_template, commands::delete_template,
             commands::setting, commands::set_setting, commands::data_folder, commands::backup, commands::restore, commands::read_file, commands::save_file,
+            commands::has_deepl_key, commands::set_deepl_key, commands::forget_deepl_key, commands::deepl_usage, commands::translate,
             commands::write_menu_copy, commands::write_template_copy, commands::open_file,
             commands::choose_file, commands::printers, commands::print_page, commands::print_pdf, commands::check_update, commands::install_update, commands::startup_job, commands::finish_job
         ])

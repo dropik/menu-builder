@@ -6,6 +6,7 @@ struct Temp(PathBuf);
 impl Drop for Temp { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
 fn store() -> (Store, Temp) {
     let dir = std::env::temp_dir().join(format!("menu-test-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+    let _ = fs::remove_dir_all(&dir);   // from an earlier run that had the same number
     (Store::open(&dir.join("menu.db")).unwrap(), Temp(dir))
 }
 fn dish(s: &Store, course: &str, n: usize) -> Dish {
